@@ -63,11 +63,9 @@ or `reprocess.log` in offline mode.
 
 ## Offline mode
 
-`--offline` reprocesses every saved frame with `rtabmap-reprocess` instead of
-replaying in real time. Use it when the configuration is too slow to keep up
-with the replay, typically one without a Working Memory cap
-(`Rtabmap/MemoryThr=0`) on a large map: the table of a real-time run then ends
-before the last checkpoints.
+`--offline` reprocesses every saved frame with `rtabmap-reprocess`. Use it when
+the comparison needs the entire recording. Real-time replay can skip frames,
+especially when the configuration cannot keep up with playback.
 
 Offline, parameters come from the saved database, then `--params-file`, then
 `-p`. The run has no ROS graph, so `conversion`, `grid_update`, `publish` and
@@ -76,16 +74,22 @@ reprocessing process, not of the service. Use the real-time mode for those.
 
 ## Reading the results
 
-The player publishes at `--rate` (default 0.4 of recorded speed). When an
-iteration takes longer than the gap to the next frame, RTAB-Map skips frames,
-and which ones it skips differs between runs. Compare two runs row by row, at
+The player publishes at `--rate` (default 0.4 of recorded speed). The real-time
+profiler records iterations from RTAB-Map's Info messages. In one replay of a
+3,001-frame recording at `--rate 1.0`, it recorded 976 iterations. Median
+iteration time was 0.24 s and the median interval between recorded frames was
+0.60 s. In a separate replay, a subscriber observed different message counts on
+the RGB, depth, camera-info and scan topics. The cause of the difference is
+unresolved. Frame coverage can vary between runs.
+Compare two runs row by row, at
 the same `nodes` value. `nodes` is RTAB-Map's last node id, and ids can skip: a
 checkpoint is reached at the first iteration whose id is at or above it. CPU per
 iteration, which the summary prints, is the engine's CPU time between the first
 and the last iteration divided by the iterations between them; it moves with the
 number of iterations. A lost `Info` message gives the row before it the ROS-side
 stages of the wrong iteration. Lower `--rate` when
-the iteration count falls well below the player's frame count.
+the iteration count falls well below the player's frame count, and use
+`--offline` for a table that covers every frame.
 
 The replay feeds the recorded odometry, which has no drift if it came from a
 simulator, so it does not show how a configuration affects loop-closure quality.

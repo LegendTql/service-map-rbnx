@@ -319,8 +319,8 @@ def main(argv=None) -> None:
     parser.add_argument("--rate", type=float, default=0.4,
                         help="playback speed factor; lower it if frames are skipped (default 0.4)")
     parser.add_argument("--offline", action="store_true",
-                        help="reprocess every frame without real-time replay; use it when a slow "
-                             "configuration skips frames (no ROS-side stages, no grid size)")
+                        help="reprocess every recorded frame without real-time playback "
+                             "(no ROS-side timings or published grid size)")
     args = parser.parse_args(argv)
     params = _merged_params(args.params_file, args.param)
     out = Path(args.out_dir)
