@@ -3,10 +3,13 @@
 import importlib.util
 import os
 import struct
+import sys
 import tempfile
+import types
 import zlib
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import yaml
 
@@ -104,6 +107,35 @@ class ProfileRtabmapTest(unittest.TestCase):
         self.assertIs(params["subscribe_scan"], True)
         self.assertNotIn("use_sim_time", params)
         self.assertIn("'150'", text)
+
+    def test_another_node_on_the_graph_stops_the_replay_before_anything_starts(self):
+        peers = {"visible": [("review_peer", "/")], "hidden": [("_review_peer", "/")],
+                 "the tool's own name": [("profile_rtabmap", "/")]}
+        for case, peer in peers.items():
+            with self.subTest(case), tempfile.TemporaryDirectory() as tmp:
+                ros, started = self.fake_ros(peer), mock.MagicMock()
+                with mock.patch.dict(sys.modules, ros), mock.patch.object(profile.time, "sleep"), \
+                        mock.patch.object(profile.subprocess, "Popen", started):
+                    with self.assertRaisesRegex(SystemExit, "other ROS nodes share this graph"):
+                        profile.run(types.SimpleNamespace(database="in.db", rate=1.0), Path(tmp), {})
+                started.assert_not_called()
+
+    @staticmethod
+    def fake_ros(peers):
+        """rclpy and the message modules run() imports; the graph holds the node run() creates and `peers`."""
+        def create_node(name):
+            node = mock.MagicMock()
+            node.get_name.return_value, node.get_namespace.return_value = name, "/"
+            node.get_node_names_and_namespaces.return_value = [(name, "/"), *peers]
+            return node
+        modules = {name: types.ModuleType(name) for name in (
+            "rclpy", "rclpy.qos", "nav_msgs", "nav_msgs.msg", "rtabmap_msgs", "rtabmap_msgs.msg")}
+        modules["rclpy"].init, modules["rclpy"].shutdown, modules["rclpy"].create_node = (
+            lambda: None, lambda: None, create_node)
+        modules["rclpy.qos"].DurabilityPolicy = modules["rclpy.qos"].QoSProfile = \
+            modules["rclpy.qos"].ReliabilityPolicy = mock.MagicMock()
+        modules["nav_msgs.msg"].OccupancyGrid = modules["rtabmap_msgs.msg"].Info = object
+        return modules
 
 
 if __name__ == "__main__":

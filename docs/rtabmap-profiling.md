@@ -47,8 +47,10 @@ docker run --rm --network none --cpuset-cpus 0,1 \
 ```
 
 `--network none` keeps the replay off the robot's ROS graph: the player
-publishes odometry, scans and TF, and the script refuses to start when it sees
-other ROS nodes. Pin the container to the cores the deployment gives Mapping; on a
+publishes odometry, scans and TF. Before it starts RTAB-Map and the player, the
+script waits 3 s for discovery and refuses to start when it sees any other ROS
+node, hidden ones included. It checks once, at the start: a node that joins the
+graph later is not noticed. Pin the container to the cores the deployment gives Mapping; on a
 two-socket host use physical cores of one socket. `-p KEY=VALUE` overrides one
 parameter and may repeat; `MALLOC_ARENA_MAX`, `OMP_NUM_THREADS` and other
 environment settings are passed with `-e`.

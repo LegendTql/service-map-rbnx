@@ -14,6 +14,7 @@ import signal
 import subprocess
 import sys
 import time
+import uuid
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
@@ -178,16 +179,19 @@ def run(args, out: Path, params: dict) -> None:
 
     db = out / "rtabmap.db"
     rclpy.init()
-    node = rclpy.create_node("profile_rtabmap")
+    # A name of its own, so that the check below cannot take another node for this one.
+    node = rclpy.create_node(f"profile_rtabmap_{uuid.uuid4().hex[:12]}")
     infos, grid, samples, children = [], {"cells": 0}, [], []
     try:
         time.sleep(3)
-        others = sorted(name for name, _ in node.get_node_names_and_namespaces()
-                        if name != "profile_rtabmap" and not name.startswith("_"))
+        others = node.get_node_names_and_namespaces()
+        if (node.get_name(), node.get_namespace()) in others:
+            others.remove((node.get_name(), node.get_namespace()))
         if others:
-            # The player publishes odometry, scans and TF: they must not reach a robot.
-            raise SystemExit(f"other ROS nodes share this graph ({', '.join(others[:5])}); run with "
-                             "--network none or an unused ROS_DOMAIN_ID")
+            # The player publishes odometry, scans and TF: they must not reach a robot. Hidden nodes,
+            # whose names start with an underscore, are nodes too.
+            raise SystemExit(f"other ROS nodes share this graph ({', '.join(sorted(n for n, _ in others)[:5])}); "
+                             "run with --network none or an unused ROS_DOMAIN_ID")
         # Reliable QoS: best-effort large depth images lose fragments and drop whole frames on replay.
         rtabmap = subprocess.Popen(
             [f"{ROS}/rtabmap_slam/rtabmap", "--delete_db_on_start", "--ros-args", "-r", "__ns:=/rtabmap",
