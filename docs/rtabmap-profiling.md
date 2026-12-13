@@ -92,8 +92,9 @@ simulator, so it does not show how a configuration affects loop-closure quality.
 
 Repeatability was measured on one input: a 1500-frame recording of the simulated
 Go2, replayed without a Working Memory cap on two cores of an x86 server. Two
-runs on the idle host agreed within 1% in total iteration time at each
-checkpoint, within 6% in CPU per iteration and within 7% in peak RSS, which
-depends on how glibc's arenas fill. Check that the host is idle: a pair run
-without that check differed by a quarter at the 1000-node checkpoint, and four
-runs side by side on separate cores differed by up to 12% at a checkpoint.
+runs, one after the other on the idle host, agreed within 3% in total iteration
+time at the 100-node checkpoint and within about 1% from 250 nodes on, within 6%
+in CPU per iteration and within 7% in peak RSS, which depends on how glibc's
+arenas fill. Runs at the same time disturb each other even on separate cores:
+two such runs differed by a quarter at the 1000-node checkpoint. Run one replay
+at a time on an idle host.
