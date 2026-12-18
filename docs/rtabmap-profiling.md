@@ -55,6 +55,14 @@ two-socket host use physical cores of one socket. `-p KEY=VALUE` overrides one
 parameter and may repeat; `MALLOC_ARENA_MAX`, `OMP_NUM_THREADS` and other
 environment settings are passed with `-e`.
 
+For real-time replay with lidar, use the scan settings from the service that
+made the recording. If you set them by hand, enable `subscribe_scan` for stored
+2D scans (`/scan`) or `subscribe_scan_cloud` for stored 3D scans
+(`/scan_cloud`). Set the other parameter to `false`. If RTAB-Map waits for the
+wrong scan topic, the player can reach the end of the recording before the
+profiler reports `RTAB-Map processed no frames`. Check `player.log` for the
+scan topic the player advertised.
+
 The output directory holds `parameters.yaml` (the parameters the run used),
 `iterations.csv` (one row per iteration), `summary.md` (stage means over up to
 200 iterations before each checkpoint, which are 100, 250, 500, 1000, 1500,
